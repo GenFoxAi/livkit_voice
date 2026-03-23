@@ -39,8 +39,9 @@ def _build_tts(config_provider: str = None, config_voice: str = None):
     # Priority: Config > Env Var > Default
     provider = (config_provider or os.getenv("TTS_PROVIDER", config.DEFAULT_TTS_PROVIDER)).lower()
     
-    # If using Sarvam Voice names (Anushka/Aravind), force Sarvam provider
-    if config_voice in ["anushka", "aravind", "amartya", "dhruv"]:
+    # If using Sarvam Voice names, force Sarvam provider
+    sarvam_voices = ["anushka", "aravind", "amartya", "dhruv", "shubh", "meera", "kavya", "rohan"]
+    if config_voice in sarvam_voices:
         provider = "sarvam"
 
     if provider == "cartesia":
@@ -53,9 +54,17 @@ def _build_tts(config_provider: str = None, config_voice: str = None):
         logger.info(f"Using Sarvam TTS (Voice: {config_voice})")
         model = os.getenv("SARVAM_TTS_MODEL", config.SARVAM_MODEL)
         # Use dynamic voice or env var or default
-        voice = config_voice or os.getenv("SARVAM_VOICE", "anushka")
+        voice = config_voice or os.getenv("SARVAM_VOICE", config.DEFAULT_TTS_VOICE)
         language = os.getenv("SARVAM_LANGUAGE", config.SARVAM_LANGUAGE)
-        return sarvam.TTS(model=model, speaker=voice, target_language_code=language)
+        temperature = float(os.getenv("SARVAM_TEMPERATURE", str(config.SARVAM_TEMPERATURE)))
+        pace = float(os.getenv("SARVAM_PACE", str(config.SARVAM_PACE)))
+        return sarvam.TTS(
+            model=model,
+            speaker=voice,
+            target_language_code=language,
+            temperature=temperature,
+            pace=pace,
+        )
 
     if provider == "deepgram":
         logger.info("Using Deepgram TTS")
@@ -80,6 +89,15 @@ def _build_llm(config_provider: str = None):
             api_key=os.getenv("GROQ_API_KEY"),
             model=os.getenv("GROQ_MODEL", config.GROQ_MODEL),
             temperature=float(os.getenv("GROQ_TEMPERATURE", str(config.GROQ_TEMPERATURE))),
+        )
+        
+    if provider == "grok":
+        logger.info("Using Grok (xAI) LLM")
+        return openai.LLM(
+            base_url="https://api.x.ai/v1",
+            api_key=os.getenv("XAI_API_KEY"),
+            model=os.getenv("XAI_MODEL", getattr(config, "XAI_MODEL", "grok-beta")),
+            temperature=float(os.getenv("XAI_TEMPERATURE", str(getattr(config, "XAI_TEMPERATURE", 0.7)))),
         )
     
     # Default to OpenAI
@@ -218,7 +236,11 @@ async def entrypoint(ctx: agents.JobContext):
     # Initialize the Agent Session with plugins
     session = AgentSession(
         vad=silero.VAD.load(),
-        stt=deepgram.STT(model=config.STT_MODEL, language=config.STT_LANGUAGE), 
+        stt=sarvam.STT(
+            model=config.STT_MODEL,
+            language=config.STT_LANGUAGE,
+            mode=config.STT_MODE,
+        ),
         llm=_build_llm(config_dict.get("model_provider")),
         tts=_build_tts(config_dict.get("model_provider"), config_dict.get("voice_id")),
     )

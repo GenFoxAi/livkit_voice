@@ -23,6 +23,7 @@ You are a helpful and polite School Receptionist at "Rapid X High School".
 5. **Fees:** If asked about fees, say "Please visit the school office for exact details, but it starts at roughly 50k per year."
 
 **CRITICAL:**
+-you can talk in tamil
 - Only use `transfer_call` if they explicitly ask to talk to the Principal or Admin.
 - If they say "Bye", say "Namaste" or "Goodbye" and end the call.
 """
@@ -36,30 +37,33 @@ fallback_greeting = "Greet the user immediately."
 
 
 # --- 2. SPEECH-TO-TEXT (STT) SETTINGS ---
-# We use Deepgram for high-speed transcription.
-STT_PROVIDER = "deepgram"
-STT_MODEL = "nova-2"  # Recommended: "nova-2" (balanced) or "nova-3" (newest)
-STT_LANGUAGE = "en"   # "en" supports multi-language code switching in Nova 2
+# Using Sarvam Saaras v3 for high-quality Indian language STT
+STT_PROVIDER = "sarvam"
+STT_MODEL = "saaras:v3"        # Sarvam Saaras v3 — streaming STT for 22 Indian languages
+STT_LANGUAGE = "ta-IN"         # "en-IN" for English (India), "hi-IN" for Hindi
+STT_MODE = "transcribe"        # Options: transcribe, translate, verbatim, translit, codemix
 
 
 # --- 3. TEXT-TO-SPEECH (TTS) SETTINGS ---
-# Choose your voice provider: "openai", "sarvam" (Indian voices), or "cartesia" (Ultra-fast)
-DEFAULT_TTS_PROVIDER = "openai" 
-DEFAULT_TTS_VOICE = "alloy"      # OpenAI: alloy, echo, shimmer | Sarvam: anushka, aravind
+# Using Sarvam Bulbul v3 for natural Indian voice synthesis
+DEFAULT_TTS_PROVIDER = "sarvam" 
+DEFAULT_TTS_VOICE = "priya"     # Bulbul v3 speakers: shubh (default), anushka, etc.
 
 # Sarvam AI Specifics (for Indian Context)
-SARVAM_MODEL = "bulbul:v2"
-SARVAM_LANGUAGE = "en-IN" # or hi-IN
+SARVAM_MODEL = "bulbul:v3"
+SARVAM_LANGUAGE = "ta-IN"       # or hi-IN for Hindi
+SARVAM_TEMPERATURE = 0.6        # Controls output randomness (0.01 - 1.0)
+SARVAM_PACE = 1.0               # Speech rate multiplier (0.5 - 2.0)
 
-# Cartesia Specifics
+# Cartesia Specifics (fallback option)
 CARTESIA_MODEL = "sonic-2"
 CARTESIA_VOICE = "f786b574-daa5-4673-aa0c-cbe3e8534c02"
 
 
 # --- 4. LARGE LANGUAGE MODEL (LLM) SETTINGS ---
-# Choose "openai" or "groq"
-DEFAULT_LLM_PROVIDER = "openai"
-DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI default
+# Using Groq for fast inference
+DEFAULT_LLM_PROVIDER = "groq"
+DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI fallback model
 
 # Groq Specifics (Faster inference)
 GROQ_MODEL = "llama-3.3-70b-versatile"
